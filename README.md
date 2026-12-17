@@ -1,6 +1,6 @@
 # projmap
 
-Single-surface corner-pin projection mapping in WebGL2. No build step.
+Single-surface mesh-warp projection mapping in WebGL2 (corner-pin plus curved surfaces). No build step.
 
 ## Run
 ```bash
@@ -11,12 +11,14 @@ python3 -m http.server 8000
 ## Keys
 | Key | Action |
 |---|---|
-| drag | move a corner |
-| 1-4 | select corner (TL, TR, BR, BL) |
-| arrows | nudge selected corner (shift = 10 px) |
+| drag | move a control point |
+| click / Tab / Shift+Tab | select a point |
+| arrows | nudge selected point (shift = 10 px) |
+| `[` / `]` | fewer / more control points (2x2 to 9x9, resampled from the current surface) |
+| p | flatten interior points into a perspective plane from the 4 corners |
 | e | toggle edit handles |
 | g | toggle test grid |
-| r | reset corners |
+| r | reset (4x4 mesh) |
 | f | fullscreen |
 | h | hide help |
 
@@ -25,7 +27,8 @@ Drop a video or image file on the window to use it as content. Corners persist i
 ## Notes
 - Use HDMI to the projector as an extended display. AirPlay/Cast adds too much latency.
 - Turn off the projector's own keystone; correct in software.
-- How it works: `main.js` computes a unit-square-to-quad homography, inverts it, and the fragment shader maps each output pixel back to texture UV (outside 0..1 is black).
+- How it works: a grid of control points defines a Catmull-Rom surface (it passes through every point). `main.js` samples it into a 64x64 triangle mesh each frame and draws the content texture on it. The initial mesh is seeded through a homography, so the starting corner-pin is perspective-correct; `p` re-flattens it.
+- Workflow: pin the 4 corners first, press `]` to add points, then pull points to follow curves.
 
 ## Next
-Multiple surfaces, mesh warp for curves, per-surface masks, OSC/WebSocket control, webcam calibration.
+Multiple surfaces, per-surface masks, OSC/WebSocket control, webcam calibration.
