@@ -23,10 +23,30 @@
   .side { flex: 1; display: flex; flex-direction: column; gap: 8px; }
   .step { display:flex; gap:6px; }
   .step button { min-height: 40px; font-size: 13px; }
+  .tabs { display:flex; gap:6px; }
+  .tabs button { min-height: 38px; font-size: 14px; }
+  main { display:flex; flex-direction:column; gap:10px; flex:1 1 auto; min-height:0; }
+  main[hidden] { display:none; }
+  .grid { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+  #lib { display:flex; flex-direction:column; gap:6px; overflow:auto; flex:1 1 auto; min-height:80px; }
+  .item { display:flex; align-items:center; gap:8px; border:1px solid var(--line); border-radius:10px; padding:8px 10px; background:#161b22; }
+  .item.on { border-color: var(--acc); }
+  .item .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item .sz { color:var(--mut); font-size:12px; }
+  .item .x { flex:0 0 40px; min-height:36px; color:#f85149; }
+  .item button.pick { flex:1; text-align:left; background:none; border:0; min-height:36px; display:flex; gap:8px; align-items:center; }
+  #prog { height:6px; border-radius:3px; background:#21262d; overflow:hidden; }
+  #prog i { display:block; height:100%; width:0; background:var(--acc); transition:width .1s; }
+  input[type=color] { width:100%; height:46px; border:1px solid var(--line); border-radius:10px; background:#161b22; padding:4px; }
+  .lbl { color:var(--mut); font-size:12px; text-transform:uppercase; letter-spacing:.05em; }
+  #msg { color:var(--mut); font-size:12px; min-height:16px; }
+  #upload { flex: 0 0 auto; }
 </style>
 </head>
 <body>
 <header><span><span class="dot" id="dot"></span><span id="status">connecting…</span></span><span id="sel">point –</span></header>
+<div class="tabs"><button id="tab-mesh" class="on">Mesh</button><button id="tab-content">Content</button></div>
+<main id="p-mesh">
 <canvas id="pad"></canvas>
 <div class="row">
   <div class="nudge">
@@ -44,6 +64,22 @@
 <div class="row">
   <button id="grid">Grid</button><button id="edit">Handles</button><button id="reset">Reset</button>
 </div>
+</main>
+<main id="p-content" hidden>
+  <div class="lbl">Patterns</div>
+  <div class="grid" id="patterns">
+    <button data-p="test">Test</button><button data-p="white">White</button><button data-p="black">Black</button>
+    <button data-p="bars">Bars</button><button data-p="checker">Checker</button><button id="audio">Audio off</button>
+  </div>
+  <div class="lbl">Solid color</div>
+  <input type="color" id="color" value="#ff8800">
+  <div class="lbl">Library</div>
+  <div id="lib"></div>
+  <div id="prog" hidden><i></i></div>
+  <div id="msg"></div>
+  <input type="file" id="file" accept="video/*,image/*" multiple hidden>
+  <button id="upload">Upload from this phone…</button>
+</main>
 <script type="module" src="./control.js"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
-import { seedMesh, evalSurface, squareToQuad, applyH, resample, flatten, validState, defaultState } from './public/mesh.js';
+import { validContent, seedMesh, evalSurface, squareToQuad, applyH, resample, flatten, validState, defaultState } from './public/mesh.js';
 
 // surface passes through control points and matches the homography at the center
 const quad = [[.2, .2], [.8, .25], [.75, .8], [.25, .7]];
@@ -21,12 +21,17 @@ assert.equal(flatten({ ...defaultState(), ...m }).pts.length, 16);
 assert.equal(validState(defaultState()), true);
 assert.equal(validState({ ...defaultState(), cols: 3 }), false);
 assert.equal(validState({ ...defaultState(), pts: [[NaN, 0], ...defaultState().pts.slice(1)] }), false);
+assert.equal(validContent({ kind: 'file', name: 'a.mp4', audio: false }), true);
+assert.equal(validContent({ kind: 'file', name: '../x.mp4', audio: false }), false);
+assert.equal(validContent({ kind: 'color', hex: 'red', audio: false }), false);
+assert.equal(validContent({ kind: 'pattern', id: 'nope', audio: false }), false);
 console.log('mesh ok');
 
 // server round trip
 const PORT = 18000 + Math.floor(Math.random() * 1000);
 const STATE_FILE = path.join(os.tmpdir(), `projmap-test-${process.pid}.json`);
-const srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT, STATE_FILE }, stdio: ['ignore', 'pipe', 'inherit'] });
+const CONTENT_DIR = path.join(os.tmpdir(), `projmap-content-${process.pid}`);
+const srv = spawn(process.execPath, ['server.js'], { env: { ...process.env, PORT, STATE_FILE, CONTENT_DIR }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((res) => srv.stdout.on('data', (d) => String(d).includes('projmap on') && res()));
 const base = `http://127.0.0.1:${PORT}`;
 try {
@@ -56,9 +61,36 @@ try {
   await new Promise((r) => setTimeout(r, 450)); // debounce flush
   const saved = JSON.parse((await import('node:fs')).readFileSync(STATE_FILE, 'utf8'));
   assert.equal(saved.sel, 5, 'persisted to disk');
+  // content library: upload, list, range, select, delete
+  const payload = Buffer.from('0123456789abcdef');
+  res = await fetch(base + '/api/content?name=' + encodeURIComponent('../my clip.mp4'), { method: 'POST', body: payload });
+  assert.equal(res.status, 201);
+  const { name } = await res.json();
+  assert.equal(name, 'my clip.mp4', 'name sanitized, no traversal');
+  res = await fetch(base + '/api/content?name=evil.exe', { method: 'POST', body: payload });
+  assert.equal(res.status, 415, 'unsupported type rejected');
+  res = await fetch(base + '/api/content?name=' + encodeURIComponent(name), { method: 'POST', body: payload });
+  assert.equal((await res.json()).name, 'my clip-1.mp4', 'duplicate names get a suffix');
+  const list = await (await fetch(base + '/api/content')).json();
+  assert.equal(list.length, 2);
+  res = await fetch(base + '/content/' + encodeURIComponent(name), { headers: { Range: 'bytes=4-7' } });
+  assert.equal(res.status, 206);
+  assert.equal(await res.text(), '4567', 'range served');
+  assert.equal((await fetch(base + '/content/' + encodeURIComponent(name))).status, 200);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.ok(events.join('').includes('event: library'), 'library broadcast');
+  const withFile = { ...(await (await fetch(base + '/state')).json()), content: { kind: 'file', name, audio: false } };
+  assert.equal((await fetch(base + '/state', { method: 'POST', body: JSON.stringify(withFile) })).status, 204);
+  res = await fetch(base + '/api/content/' + encodeURIComponent(name), { method: 'DELETE' });
+  assert.equal(res.status, 200);
+  assert.equal((await (await fetch(base + '/state')).json()).content.kind, 'pattern', 'deleting the playing file falls back to a pattern');
+  assert.equal((await fetch(base + '/content/' + encodeURIComponent(name))).status, 404);
+  assert.equal((await fetch(base + '/api/content/..%2Fserver.js', { method: 'DELETE' })).status, 400);
+
   ac.abort();
   console.log('server ok');
 } finally {
   srv.kill();
-  try { (await import('node:fs')).unlinkSync(STATE_FILE); } catch {}
+  const fs = await import('node:fs');
+  try { fs.unlinkSync(STATE_FILE); fs.rmSync(CONTENT_DIR, { recursive: true, force: true }); } catch {}
 }

@@ -12,7 +12,7 @@ let state = defaultState();
 
 // ---- live state from the server ----
 const es = new EventSource('/events?role=display');
-es.addEventListener('state', (e) => { state = JSON.parse(e.data); });
+es.addEventListener('state', (e) => { state = JSON.parse(e.data); applyContent(state.content); });
 es.addEventListener('presence', (e) => {
   const p = JSON.parse(e.data);
   hudInfo.textContent = `controllers connected: ${p.controllers}`;
@@ -87,14 +87,50 @@ function updateMesh() {
   gl.bufferSubData(gl.ARRAY_BUFFER, 0, posData);
 }
 
-// ---- content: 2D canvas by default, or a dropped video/image ----
+// ---- content: pattern / solid color / uploaded file, chosen from the phone ----
 const content = document.createElement('canvas');
 content.width = 1280; content.height = 720;
 const cx = content.getContext('2d');
-let media = null;
+let media = null;      // HTMLVideoElement | HTMLImageElement for file content
+let mediaKey = '';     // identifies the loaded file so unrelated state updates don't reload it
 
-function drawTestContent(t) {
+function applyContent(c) {
+  const key = c.kind === 'file' ? `file:${c.name}` : '';
+  if (key !== mediaKey) {
+    if (media instanceof HTMLVideoElement) { media.pause(); media.removeAttribute('src'); media.load(); }
+    media = null; mediaKey = key;
+    if (c.kind === 'file') {
+      const src = '/content/' + encodeURIComponent(c.name);
+      if (/\.(mp4|m4v|mov|webm)$/i.test(c.name)) {
+        const v = document.createElement('video');
+        Object.assign(v, { src, loop: true, playsInline: true, muted: !c.audio });
+        v.addEventListener('error', () => { if (mediaKey === key) { media = null; } });
+        v.play().catch(() => { v.muted = true; v.play().catch(() => {}); }); // autoplay with sound needs a gesture; fall back to muted
+        media = v;
+      } else {
+        const i = new Image(); i.onload = () => { if (mediaKey === key) media = i; }; i.src = src;
+      }
+    }
+  }
+  if (media instanceof HTMLVideoElement) media.muted = !c.audio;
+}
+applyContent(state.content);
+
+function drawPattern(id, t) {
   const { width: w, height: h } = content;
+  if (id === 'white') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); return; }
+  if (id === 'black') { cx.fillStyle = '#000'; cx.fillRect(0, 0, w, h); return; }
+  if (id === 'bars') {
+    const cols = ['#fff', '#ff0', '#0ff', '#0f0', '#f0f', '#f00', '#00f', '#000'];
+    cols.forEach((c, i) => { cx.fillStyle = c; cx.fillRect(i * w / 8, 0, w / 8 + 1, h); });
+    return;
+  }
+  if (id === 'checker') {
+    const n = 16, sz = w / n;
+    for (let y = 0; y * sz < h; y++) for (let x = 0; x < n; x++) { cx.fillStyle = (x + y) % 2 ? '#fff' : '#000'; cx.fillRect(x * sz, y * sz, sz + 1, sz + 1); }
+    return;
+  }
+  // 'test': animated gradient + alignment grid + corner labels
   const g = cx.createLinearGradient(0, 0, w, h);
   g.addColorStop(0, `hsl(${(t * 20) % 360} 80% 45%)`);
   g.addColorStop(1, `hsl(${(t * 20 + 120) % 360} 80% 35%)`);
@@ -153,28 +189,15 @@ addEventListener('keydown', (e) => {
   if (e.key === 'h') hud.classList.toggle('hidden');
   else if (e.key === 'f') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 });
-addEventListener('dragover', (e) => e.preventDefault());
-addEventListener('drop', (e) => {
-  e.preventDefault();
-  const f = e.dataTransfer.files[0];
-  if (!f) return;
-  const url = URL.createObjectURL(f);
-  if (f.type.startsWith('video/')) {
-    const v = document.createElement('video');
-    Object.assign(v, { src: url, loop: true, muted: true, playsInline: true });
-    v.play(); media = v;
-  } else if (f.type.startsWith('image/')) {
-    const i = new Image(); i.onload = () => (media = i); i.src = url;
-  }
-});
-
 function frame(ms) {
   const t = ms / 1000;
   gl.bindTexture(gl.TEXTURE_2D, tex);
-  if (media && (media.readyState === undefined || media.readyState >= 2)) {
+  const c = state.content;
+  if (c.kind === 'file' && media && (media.readyState === undefined || media.readyState >= 2) && (media.naturalWidth !== 0)) {
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, media);
   } else {
-    drawTestContent(t);
+    if (c.kind === 'color') { cx.fillStyle = c.hex; cx.fillRect(0, 0, content.width, content.height); }
+    else drawPattern(c.kind === 'pattern' ? c.id : 'black', t); // black while a file is still loading
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, content);
   }
   gl.useProgram(prog);

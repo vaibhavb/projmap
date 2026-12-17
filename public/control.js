@@ -1,6 +1,8 @@
 // Phone remote: edits the shared mesh over the LAN. The display page renders it.
 import { defaultState, resample, flatten, seedMesh } from './mesh.js';
 
+const fmt = (b) => (b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' KB');
+
 const $ = (id) => document.getElementById(id);
 const pad = $('pad'), ctx = pad.getContext('2d');
 const token = new URLSearchParams(location.search).get('token');
@@ -8,11 +10,13 @@ const ASPECT = 16 / 9;
 
 let state = defaultState();
 let dragging = false;
+let lib = [];
 let step = 4; // nudge size in projector pixels (assumes a 1920x1080 output)
 
 // ---- server link ----
 const es = new EventSource('/events?role=control');
-es.addEventListener('state', (e) => { if (!dragging) { state = JSON.parse(e.data); draw(); syncButtons(); } });
+es.addEventListener('state', (e) => { if (!dragging) { state = JSON.parse(e.data); draw(); syncButtons(); renderContent(); } });
+es.addEventListener('library', (e) => { lib = JSON.parse(e.data); renderContent(); });
 es.addEventListener('presence', (e) => {
   const p = JSON.parse(e.data);
   $('dot').classList.toggle('ok', p.displays > 0);
@@ -124,3 +128,77 @@ function syncButtons() {
   $('edit').classList.toggle('on', state.edit);
 }
 fit(); syncButtons();
+
+
+// ---- tabs ----
+function showTab(name) {
+  $('p-mesh').hidden = name !== 'mesh';
+  $('p-content').hidden = name !== 'content';
+  $('tab-mesh').classList.toggle('on', name === 'mesh');
+  $('tab-content').classList.toggle('on', name === 'content');
+  if (name === 'mesh') fit();
+}
+$('tab-mesh').onclick = () => showTab('mesh');
+$('tab-content').onclick = () => showTab('content');
+
+// ---- content picker ----
+const withToken = (u) => u + (token ? (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token) : '');
+const setContent = (c) => commit({ ...state, content: { audio: state.content.audio, ...c } });
+
+function renderContent() {
+  const c = state.content;
+  document.querySelectorAll('[data-p]').forEach((b) => b.classList.toggle('on', c.kind === 'pattern' && c.id === b.dataset.p));
+  if (c.kind === 'color') $('color').value = c.hex;
+  $('audio').textContent = c.audio ? 'Audio on' : 'Audio off';
+  $('audio').classList.toggle('on', c.audio);
+  const box = $('lib');
+  box.replaceChildren(...lib.map((f) => {
+    const row = document.createElement('div');
+    row.className = 'item' + (c.kind === 'file' && c.name === f.name ? ' on' : '');
+    const pick = document.createElement('button');
+    pick.className = 'pick';
+    const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = (f.type === 'video' ? '🎞 ' : '🖼 ') + f.name;
+    const sz = document.createElement('span'); sz.className = 'sz'; sz.textContent = fmt(f.size);
+    pick.append(nm, sz);
+    pick.onclick = () => setContent({ kind: 'file', name: f.name });
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕';
+    x.onclick = async () => {
+      if (!confirm(`Delete ${f.name}?`)) return;
+      const r = await fetch(withToken('/api/content/' + encodeURIComponent(f.name)), { method: 'DELETE' });
+      if (!r.ok) $('msg').textContent = 'Delete failed (' + r.status + ')';
+    };
+    row.append(pick, x);
+    return row;
+  }));
+  if (!lib.length) { const e = document.createElement('div'); e.className = 'sz'; e.style.color = 'var(--mut)'; e.textContent = 'No files yet. Upload a video or image.'; box.append(e); }
+}
+document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => setContent({ kind: 'pattern', id: b.dataset.p })));
+let colorTimer = null;
+$('color').oninput = (e) => { clearTimeout(colorTimer); colorTimer = setTimeout(() => setContent({ kind: 'color', hex: e.target.value }), 40); };
+$('audio').onclick = () => commit({ ...state, content: { ...state.content, audio: !state.content.audio } });
+
+// upload one file at a time with progress (XHR gives upload progress; fetch does not)
+function uploadOne(file) {
+  return new Promise((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', withToken('/api/content?name=' + encodeURIComponent(file.name)));
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) $('prog').firstElementChild.style.width = (100 * e.loaded / e.total) + '%'; };
+    xhr.onload = () => resolve(xhr.status === 201 ? JSON.parse(xhr.responseText).name : (($('msg').textContent = `${file.name}: ${xhr.status === 415 ? 'unsupported type' : 'failed (' + xhr.status + ')'}`), null));
+    xhr.onerror = () => { $('msg').textContent = `${file.name}: network error`; resolve(null); };
+    xhr.send(file);
+  });
+}
+$('upload').onclick = () => $('file').click();
+$('file').onchange = async (e) => {
+  const files = [...e.target.files]; e.target.value = '';
+  $('prog').hidden = false; $('msg').textContent = '';
+  let last = null;
+  for (const [i, f] of files.entries()) {
+    $('msg').textContent = `Uploading ${i + 1}/${files.length}: ${f.name} (${fmt(f.size)})`;
+    $('prog').firstElementChild.style.width = '0';
+    last = (await uploadOne(f)) || last;
+  }
+  $('prog').hidden = true;
+  if (last) { $('msg').textContent = 'Uploaded. Tap a file to play it.'; setContent({ kind: 'file', name: last }); }
+};
+renderContent();

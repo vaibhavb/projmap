@@ -31,7 +31,18 @@ export function seedMesh(cols, rows, quad = DEFAULT_QUAD) {
   return { cols, rows, pts };
 }
 
-export const defaultState = () => ({ ...seedMesh(4, 4), grid: true, edit: true, sel: 0 });
+export const PATTERNS = ['test', 'white', 'black', 'bars', 'checker'];
+export const defaultContent = () => ({ kind: 'pattern', id: 'test', audio: false });
+export const defaultState = () => ({ ...seedMesh(4, 4), grid: true, edit: true, sel: 0, content: defaultContent() });
+
+// kind: pattern {id} | color {hex} | file {name}. Returns true if well formed.
+export function validContent(c) {
+  if (!c || typeof c !== 'object' || typeof c.audio !== 'boolean') return false;
+  if (c.kind === 'pattern') return PATTERNS.includes(c.id);
+  if (c.kind === 'color') return typeof c.hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(c.hex);
+  if (c.kind === 'file') return typeof c.name === 'string' && c.name.length > 0 && c.name.length <= 120 && !/[\\/]/.test(c.name) && !c.name.startsWith('.');
+  return false;
+}
 
 export function cornersOf(s) {
   return [0, s.cols - 1, s.cols * s.rows - 1, s.cols * (s.rows - 1)].map((i) => s.pts[i]);
@@ -73,5 +84,6 @@ export function validState(s) {
   if (!Number.isInteger(cols) || !Number.isInteger(rows) || cols < 2 || rows < 2 || cols > 9 || rows > 9) return false;
   if (!Array.isArray(pts) || pts.length !== cols * rows) return false;
   if (!pts.every((p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isFinite(n) && n >= -0.5 && n <= 1.5))) return false;
+  if (s.content !== undefined && !validContent(s.content)) return false;
   return Number.isInteger(s.sel) && s.sel >= 0 && s.sel < pts.length && typeof s.grid === 'boolean' && typeof s.edit === 'boolean';
 }
