@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>projmap</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+  #hud {
+    position: fixed; left: 12px; bottom: 12px; padding: 8px 10px;
+    font: 12px/1.5 ui-monospace, Menlo, monospace; color: #9fe;
+    background: rgba(0,0,0,.6); border-radius: 6px; pointer-events: none;
+  }
+  #hud.hidden { display: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hud">
+  drag corners · arrows nudge selected (shift = 10px) · 1-4 select corner<br>
+  e edit on/off · g grid on/off · r reset · f fullscreen · h hide this<br>
+  drop a video or image file to use it as content
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
