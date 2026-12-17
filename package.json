@@ -1,0 +1,8 @@
+{
+  "name": "projmap",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Projection mapping: display page + phone remote editor, zero dependencies",
+  "scripts": { "start": "node server.js", "test": "node test.js" }
+}

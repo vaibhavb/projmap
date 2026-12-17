@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>projmap remote</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  :root { color-scheme: dark; --bg:#0d1117; --fg:#e6edf3; --mut:#8b949e; --acc:#2dd4bf; --line:#30363d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font: 15px/1.3 -apple-system, system-ui, sans-serif; overscroll-behavior: none; }
+  body { display: flex; flex-direction: column; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); }
+  header { display: flex; justify-content: space-between; align-items: center; color: var(--mut); font-size: 13px; }
+  .dot { display:inline-block; width:8px; height:8px; border-radius:50%; background:#f85149; margin-right:6px; }
+  .dot.ok { background: #3fb950; }
+  #pad { flex: 1 1 auto; min-height: 220px; width: 100%; border: 1px solid var(--line); border-radius: 10px; touch-action: none; background: #010409; }
+  .row { display: flex; gap: 8px; }
+  button { flex: 1; min-height: 46px; border: 1px solid var(--line); border-radius: 10px; background: #161b22; color: var(--fg); font: inherit; font-weight: 600; }
+  button:active { background: #21262d; }
+  button.on { border-color: var(--acc); color: var(--acc); }
+  .nudge { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 55%; }
+  .nudge button { min-height: 52px; font-size: 20px; }
+  .side { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .step { display:flex; gap:6px; }
+  .step button { min-height: 40px; font-size: 13px; }
+</style>
+</head>
+<body>
+<header><span><span class="dot" id="dot"></span><span id="status">connecting…</span></span><span id="sel">point –</span></header>
+<canvas id="pad"></canvas>
+<div class="row">
+  <div class="nudge">
+    <span></span><button data-n="0,-1">↑</button><span></span>
+    <button data-n="-1,0">←</button><button data-n="0,1">↓</button><button data-n="1,0">→</button>
+  </div>
+  <div class="side">
+    <div class="step"><button data-step="1">1px</button><button data-step="4" class="on">4px</button><button data-step="16">16px</button></div>
+    <div class="row"><button id="prev">◀ pt</button><button id="next">pt ▶</button></div>
+  </div>
+</div>
+<div class="row">
+  <button id="less">− points</button><button id="more">+ points</button><button id="flat">Flatten</button>
+</div>
+<div class="row">
+  <button id="grid">Grid</button><button id="edit">Handles</button><button id="reset">Reset</button>
+</div>
+<script type="module" src="./control.js"></script>
+</body>
+</html>
