@@ -1,0 +1,14 @@
+[Unit]
+Description=projmap projection mapping server
+After=network.target
+
+[Service]
+User=vaibhavb
+WorkingDirectory=/home/vaibhavb/projmap
+Environment=PORT=8000
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

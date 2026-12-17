@@ -33,12 +33,13 @@ Workflow: pin the 4 corners, add points where the surface curves, pull points to
 ## Display keys
 `f` fullscreen, `h` hide the on-screen help.
 ## Raspberry Pi
-Needs a Pi 4 or 5 (the 64-bit Raspberry Pi OS, with Chromium). The display and the editor are separate, so the Pi runs the server and a kiosk browser; the phone only needs Wi-Fi.
+Runs on a Pi 4 or 5 (64-bit Raspberry Pi OS, labwc desktop with autologin, Chromium). No internet needed once installed.
 ```bash
-node server.js &
-chromium-browser --kiosk --noerrdialogs --autoplay-policy=no-user-gesture-required http://localhost:8000/
+rsync -a --exclude .git --exclude content --exclude state.json ./ pi@HOST:projmap/
+ssh pi@HOST 'sudo apt-get install -y nodejs && sudo install -m 644 ~/projmap/deploy/projmap.service /etc/systemd/system/ && sudo systemctl enable --now projmap'
+ssh pi@HOST 'mkdir -p ~/.config/labwc && echo "$HOME/projmap/deploy/kiosk.sh &" > ~/.config/labwc/autostart'
 ```
-Run both as systemd services to start at boot. `state.json` keeps the mapping across reboots. Give the Pi a fixed IP (router DHCP reservation) so the phone URL never changes.
+`deploy/projmap.service` runs the server at boot (edit `User` and paths for your user). `deploy/kiosk.sh` waits for the server, then opens the projector page full-screen. Reboot to start the kiosk. The phone URL is `http://<hostname>.local:8000/control` (mDNS), so it survives network changes. `state.json` and `content/` persist across reboots.
 
 ## Notes
 - Use HDMI to the projector and turn off its own keystone; correct in software.
