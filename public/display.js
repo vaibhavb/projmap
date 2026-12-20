@@ -12,8 +12,9 @@ if (!gl) throw new Error('WebGL2 not available');
 let state = defaultState();
 
 // ---- live state from the server ----
-const es = new EventSource('/events?role=display');
-es.addEventListener('state', (e) => { state = JSON.parse(e.data); applyContent(state.content); hud.classList.toggle('hidden', !state.edit); });
+const preview = new URLSearchParams(location.search).has('preview'); // phone's live view of the projector
+const es = new EventSource('/events?role=' + (preview ? 'preview' : 'display'));
+es.addEventListener('state', (e) => { state = JSON.parse(e.data); applyContent(state.content); hud.classList.toggle('hidden', preview || !state.edit); });
 es.addEventListener('presence', (e) => {
   const p = JSON.parse(e.data);
   hudInfo.textContent = `controllers connected: ${p.controllers}`;

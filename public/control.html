@@ -45,7 +45,7 @@
 </head>
 <body>
 <header><span><span class="dot" id="dot"></span><span id="status">connecting…</span></span><span id="sel">point –</span></header>
-<div class="tabs"><button id="tab-mesh" class="on">Mesh</button><button id="tab-content">Content</button></div>
+<div class="tabs"><button id="tab-mesh" class="on">Mesh</button><button id="tab-content">Content</button><button id="tab-view">Preview</button></div>
 <main id="p-mesh">
 <canvas id="pad"></canvas>
 <div class="row">
@@ -64,6 +64,11 @@
 <div class="row">
   <button id="grid">Grid</button><button id="edit">Handles</button><button id="done">Done</button><button id="reset">Reset</button>
 </div>
+</main>
+<main id="p-view" hidden>
+  <div class="lbl">Live view of the projector</div>
+  <iframe id="view" style="width:100%;aspect-ratio:16/9;border:1px solid var(--line);border-radius:10px;background:#000"></iframe>
+  <div id="msg2" class="lbl">Same picture the projector shows, including the mesh warp.</div>
 </main>
 <main id="p-content" hidden>
   <div class="lbl">Patterns</div>

@@ -135,12 +135,16 @@ fit(); syncButtons();
 function showTab(name) {
   $('p-mesh').hidden = name !== 'mesh';
   $('p-content').hidden = name !== 'content';
+  $('p-view').hidden = name !== 'view';
+  $('view').src = name === 'view' ? '/?preview=1' : 'about:blank'; // only run the preview while it's open
+  $('tab-view').classList.toggle('on', name === 'view');
   $('tab-mesh').classList.toggle('on', name === 'mesh');
   $('tab-content').classList.toggle('on', name === 'content');
   if (name === 'mesh') fit();
 }
 $('tab-mesh').onclick = () => showTab('mesh');
 $('tab-content').onclick = () => showTab('content');
+$('tab-view').onclick = () => showTab('view');
 
 // ---- content picker ----
 const withToken = (u) => u + (token ? (u.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(token) : '');

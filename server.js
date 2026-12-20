@@ -37,7 +37,7 @@ function save() {
 
 const clients = new Set(); // { res, role }
 const sse = (res, event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
-const presence = () => ({ displays: [...clients].filter((c) => c.role === 'display').length, controllers: [...clients].filter((c) => c.role !== 'display').length });
+const presence = () => ({ displays: [...clients].filter((c) => c.role === 'display').length, controllers: [...clients].filter((c) => c.role !== 'display' && c.role !== 'preview').length }); // 'preview' = the phone's embedded view, not a real display or controller
 const broadcast = (event, data) => clients.forEach((c) => sse(c.res, event, data));
 
 function lanUrls() {
