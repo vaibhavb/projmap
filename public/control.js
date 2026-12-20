@@ -121,6 +121,7 @@ $('less').onclick = () => { if (state.cols > 2) commit(resample(state, state.col
 $('flat').onclick = () => commit(flatten(state));
 $('grid').onclick = () => commit({ ...state, grid: !state.grid });
 $('edit').onclick = () => commit({ ...state, edit: !state.edit });
+$('done').onclick = () => commit({ ...state, edit: false, grid: false }); // hide handles, grid and the on-screen help
 $('reset').onclick = () => { if (confirm('Reset the mesh to a 4×4 grid?')) commit({ ...state, ...seedMesh(4, 4), sel: 0 }); };
 
 function syncButtons() {

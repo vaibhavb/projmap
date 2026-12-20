@@ -13,7 +13,7 @@ let state = defaultState();
 
 // ---- live state from the server ----
 const es = new EventSource('/events?role=display');
-es.addEventListener('state', (e) => { state = JSON.parse(e.data); applyContent(state.content); });
+es.addEventListener('state', (e) => { state = JSON.parse(e.data); applyContent(state.content); hud.classList.toggle('hidden', !state.edit); });
 es.addEventListener('presence', (e) => {
   const p = JSON.parse(e.data);
   hudInfo.textContent = `controllers connected: ${p.controllers}`;
