@@ -5,7 +5,14 @@
 // sunburst, moons, stars and snow animate on top each frame.
 
 const W0 = 1672, H0 = 941;
-const RED = '#ff1a1a', DIM = '#a80000', DEEP = '#650000', BLACK = '#000';
+// Two themes: 'white' (red ink on white) and 'dark' (red on black, for a projector on a white wall).
+const THEMES = {
+  white: { RED: '#e00000', DIM: '#ee8c8c', DEEP: '#f7caca', BLACK: '#ffffff' },
+  dark: { RED: '#ff1a1a', DIM: '#a80000', DEEP: '#650000', BLACK: '#000000' },
+};
+let RED, DIM, DEEP, BLACK;
+function setTheme(name) { ({ RED, DIM, DEEP, BLACK } = THEMES[name]); }
+setTheme('white');
 
 function rng(seed) {
   return () => {
@@ -105,19 +112,19 @@ function drawTree(c, seed) {
   c.fillStyle = RED;
 
   function limb(x, y, a, len, w, depth) {
-    const steps = Math.floor(len / 6);
+    const steps = Math.floor(len / 4);
     for (let i = 0; i < steps && budget > 0; i++) {
-      const f = i / steps, ww = Math.max(2, w * (1 - 0.8 * f));
+      const f = i / steps, ww = Math.max(2.6, w * (1 - 0.8 * f));
       a += (R() - 0.5) * 0.16;
-      x += Math.cos(a) * 6; y += Math.sin(a) * 6; budget--;
-      if (x > 700 || x < -30 || y < -10 || y > 900 || (y > 300 && x > 470) || (y > 520 && x > 330)) break;
+      x += Math.cos(a) * 4; y += Math.sin(a) * 4; budget--;
+      if (x > 700 || x < -30 || y < -10 || y > 900 || (y > 220 && x > 400) || (y > 480 && x > 300)) break;
       disc(x, y, ww / 2);
-      const p = depth < 2 ? 0.06 : 0.11 / Math.sqrt(Math.max(1, depth - 1));
+      const p = depth < 2 ? 0.035 : 0.06 / Math.sqrt(Math.max(1, depth - 1));
       if (depth < 7 && i > 3 && ww > 2.4 && R() < p) {
         const side = R() < 0.5 ? -1 : 1;
         limb(x, y, a + side * (0.4 + R() * 0.65), len * (0.4 + R() * 0.28) * (1 - f * 0.4), ww * 0.85, depth + 1);
       }
-      if (depth >= 1 && ww > 3 && R() < 0.03) icicles.push([x, y + ww / 2, 26 + R() * 84, 3 + ww * 0.45]);
+      if (depth >= 1 && ww > 3 && R() < 0.018) icicles.push([x, y + ww / 2, 26 + R() * 84, 3 + ww * 0.45]);
     }
   }
 
@@ -137,10 +144,10 @@ function drawTree(c, seed) {
   limb(150, 925, -0.12, 360, 44, 3);
   limb(110, 935, 0.05, 250, 36, 4);
   // main limbs
-  limb(82, 335, -0.95, 540, 36, 1);
-  limb(78, 440, -0.36, 430, 28, 1);
+  limb(82, 335, -1.12, 470, 36, 1);
+  limb(78, 440, -0.5, 250, 26, 1);
   limb(96, 250, -1.38, 340, 26, 1);
-  limb(64, 548, -0.14, 300, 22, 2);
+  limb(64, 548, -0.2, 190, 20, 2);
   limb(80, 330, -2.25, 210, 20, 2);
   limb(96, 235, -1.85, 250, 20, 2);
 
@@ -367,8 +374,9 @@ const STARS = [[85, 78, 30], [1588, 78, 30], [372, 492, 24], [1302, 492, 24], [8
 const FLAKES = (() => { const R = rng(7); return Array.from({ length: 70 }, () => ({ x: R() * W0, y: R() * H0, v: 12 + R() * 28, s: 1.5 + R() * 2.2, ph: R() * 6.3 })); })();
 
 let cache = null;
-export function drawMystic(cx, w, h, t) {
-  if (!cache || cache.w !== w || cache.h !== h) cache = { w, h, layer: buildStatic(w, h) };
+export function drawMystic(cx, w, h, t, theme = 'white') {
+  setTheme(theme);
+  if (!cache || cache.w !== w || cache.h !== h || cache.theme !== theme) cache = { w, h, theme, layer: buildStatic(w, h) };
   cx.setTransform(1, 0, 0, 1, 0, 0);
   cx.drawImage(cache.layer, 0, 0);
   cx.save();

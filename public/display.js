@@ -119,7 +119,7 @@ applyContent(state.content);
 
 function drawPattern(id, t) {
   const { width: w, height: h } = content;
-  if (id === 'mystic') { drawMystic(cx, w, h, t); return; }
+  if (id === 'mystic' || id === 'mystic-dark') { drawMystic(cx, w, h, t, id === 'mystic' ? 'white' : 'dark'); return; }
   if (id === 'white') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); return; }
   if (id === 'black') { cx.fillStyle = '#000'; cx.fillRect(0, 0, w, h); return; }
   if (id === 'bars') {
