@@ -31,7 +31,8 @@ export function seedMesh(cols, rows, quad = DEFAULT_QUAD) {
   return { cols, rows, pts };
 }
 
-export const PATTERNS = ['mystic', 'mystic-dark', 'test', 'white', 'black', 'bars', 'checker'];
+const SCENES = ['mystic', 'oracle', 'squares', 'bureau', 'fairy', 'solstice', 'passport'].map((n) => (n === 'mystic' ? n : 'mystic-' + n));
+export const PATTERNS = [...SCENES, ...SCENES.map((n) => n + '-dark'), 'test', 'white', 'black', 'bars', 'checker'];
 export const defaultContent = () => ({ kind: 'pattern', id: 'mystic', audio: false });
 export const defaultState = () => ({ ...seedMesh(4, 4), grid: true, edit: true, sel: 0, content: defaultContent() });
 

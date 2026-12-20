@@ -2,6 +2,7 @@
 // Editing happens from the phone (/control); this page only draws.
 import { evalSurface, defaultState } from './mesh.js';
 import { drawMystic } from './mystic.js';
+import { drawScene } from './scenes.js';
 
 const canvas = document.getElementById('gl');
 const hud = document.getElementById('hud');
@@ -120,7 +121,12 @@ applyContent(state.content);
 
 function drawPattern(id, t) {
   const { width: w, height: h } = content;
-  if (id === 'mystic' || id === 'mystic-dark') { drawMystic(cx, w, h, t, id === 'mystic' ? 'white' : 'dark'); return; }
+  if (id.startsWith('mystic')) { // red-ink festival scenes; a '-dark' suffix = black background
+    const dark = id.endsWith('-dark'), base = id.replace(/-dark$/, '');
+    if (base === 'mystic') drawMystic(cx, w, h, t, dark ? 'dark' : 'white');
+    else drawScene(base.slice(7), cx, w, h, t, dark ? 'dark' : 'white');
+    return;
+  }
   if (id === 'white') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); return; }
   if (id === 'black') { cx.fillStyle = '#000'; cx.fillRect(0, 0, w, h); return; }
   if (id === 'bars') {

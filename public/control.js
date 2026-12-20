@@ -152,7 +152,9 @@ const setContent = (c) => commit({ ...state, content: { audio: state.content.aud
 
 function renderContent() {
   const c = state.content;
-  document.querySelectorAll('[data-p]').forEach((b) => b.classList.toggle('on', c.kind === 'pattern' && c.id === b.dataset.p));
+  const isDark = c.kind === 'pattern' && /^mystic.*-dark$/.test(c.id), baseId = c.kind === 'pattern' ? c.id.replace(/-dark$/, '') : '';
+  document.querySelectorAll('[data-p]').forEach((b) => b.classList.toggle('on', c.kind === 'pattern' && (b.dataset.p === c.id || (b.dataset.p.startsWith('mystic') && b.dataset.p === baseId))));
+  $('dark').classList.toggle('on', isDark);
   if (c.kind === 'color') $('color').value = c.hex;
   $('audio').textContent = c.audio ? 'Audio on' : 'Audio off';
   $('audio').classList.toggle('on', c.audio);
@@ -177,7 +179,9 @@ function renderContent() {
   }));
   if (!lib.length) { const e = document.createElement('div'); e.className = 'sz'; e.style.color = 'var(--mut)'; e.textContent = 'No files yet. Upload a video or image.'; box.append(e); }
 }
-document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => setContent({ kind: 'pattern', id: b.dataset.p })));
+const dark = () => state.content.kind === 'pattern' && /^mystic.*-dark$/.test(state.content.id);
+document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => setContent({ kind: 'pattern', id: b.dataset.p + (b.dataset.p.startsWith('mystic') && dark() ? '-dark' : '') })));
+$('dark').onclick = () => { const c = state.content; if (c.kind !== 'pattern' || !c.id.startsWith('mystic')) return setContent({ kind: 'pattern', id: 'mystic-dark' }); setContent({ kind: 'pattern', id: dark() ? c.id.replace(/-dark$/, '') : c.id + '-dark' }); };
 let colorTimer = null;
 $('color').oninput = (e) => { clearTimeout(colorTimer); colorTimer = setTimeout(() => setContent({ kind: 'color', hex: e.target.value }), 40); };
 $('audio').onclick = () => commit({ ...state, content: { ...state.content, audio: !state.content.audio } });
