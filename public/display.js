@@ -1,6 +1,7 @@
 // Display page: renders the shared mesh state onto the projector output.
 // Editing happens from the phone (/control); this page only draws.
 import { evalSurface, defaultState } from './mesh.js';
+import { drawMystic } from './mystic.js';
 
 const canvas = document.getElementById('gl');
 const hud = document.getElementById('hud');
@@ -118,6 +119,7 @@ applyContent(state.content);
 
 function drawPattern(id, t) {
   const { width: w, height: h } = content;
+  if (id === 'mystic') { drawMystic(cx, w, h, t); return; }
   if (id === 'white') { cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); return; }
   if (id === 'black') { cx.fillStyle = '#000'; cx.fillRect(0, 0, w, h); return; }
   if (id === 'bars') {
