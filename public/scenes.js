@@ -2,6 +2,7 @@
 // Each scene = a pre-rendered static layer (frame, title, fixed art) + a per-frame animated layer.
 // Theme 'white' = red on white; 'dark' = red on black (for a projector on a white wall).
 import * as K from './mystic.js';
+import { drawMystic } from './mystic.js';
 
 const { W0, H0, runes, arrowhead, star, moon, rng } = K;
 const TAU = Math.PI * 2;
@@ -272,4 +273,25 @@ export function drawScene(id, c, w, h, t, theme = 'white') {
   ANIM[id](c, t);
   snow(c, t);
   c.restore();
+}
+
+// ---------------------------------------------------------------- Cycle: every backdrop in turn, crossfading
+const SEQ = ['mystic', ...SCENE_IDS];
+export const CYCLE_DWELL = 40, CYCLE_FADE = 3; // seconds per backdrop, seconds of crossfade
+const bufs = [];
+function renderInto(target, id, w, h, tl, theme) {
+  if (id === 'mystic') drawMystic(target, w, h, tl, theme); else drawScene(id, target, w, h, tl, theme);
+}
+export function drawCycle(c, w, h, t, theme = 'white', dwell = CYCLE_DWELL, fade = CYCLE_FADE) {
+  const k = Math.floor(t / dwell), tin = t - k * dwell;
+  const cur = SEQ[k % SEQ.length], nxt = SEQ[(k + 1) % SEQ.length];
+  const local = (kk) => t - (kk * dwell - fade); // each backdrop's own clock starts when its fade-in begins
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1;
+  if (tin <= dwell - fade) { renderInto(c, cur, w, h, local(k), theme); return; }
+  const a = ease((tin - (dwell - fade)) / fade);
+  renderInto(c, cur, w, h, local(k), theme);
+  if (!bufs[0] || bufs[0].width !== w || bufs[0].height !== h) { bufs[0] = document.createElement('canvas'); bufs[0].width = w; bufs[0].height = h; }
+  const bc = bufs[0].getContext('2d'); bc.setTransform(1, 0, 0, 1, 0, 0); bc.globalAlpha = 1;
+  renderInto(bc, nxt, w, h, local(k + 1), theme);
+  c.globalAlpha = a; c.drawImage(bufs[0], 0, 0); c.globalAlpha = 1;
 }
